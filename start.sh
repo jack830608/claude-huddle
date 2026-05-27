@@ -174,6 +174,37 @@ echo ">> launching broker (instance='${INSTANCE:-default}', port=$BROKER_PORT)"
 tmux new-session -d -s "$SESSION" -n broker \
   "cd '$BROKER_DIR' && HUDDLE_PORT='$BROKER_PORT' HUDDLE_DIR='$HUDDLE_DIR' uv run broker.py"
 
+# -- Wait for the broker to accept connections -------------------------------
+# Agents launch with --mcp-config pointing at this port; if we spawn them
+# before the broker is listening they fail to connect to huddle. On a machine's
+# FIRST run `uv run broker.py` must download deps before it binds, which is
+# exactly when the race bites. Poll the port until it accepts (or give up).
+printf '>> waiting for broker on port %s ' "$BROKER_PORT"
+if python3 - "$BROKER_PORT" <<'PY'
+import socket, sys, time
+port = int(sys.argv[1])
+deadline = time.time() + 60  # generous: first run may be installing deps
+while time.time() < deadline:
+    with socket.socket() as s:
+        s.settimeout(0.5)
+        if s.connect_ex(("127.0.0.1", port)) == 0:
+            sys.exit(0)
+    print(".", end="", flush=True)
+    time.sleep(0.5)
+sys.exit(1)
+PY
+then
+  echo " up"
+else
+  echo
+  echo "!! broker never came up on port $BROKER_PORT (waited 60s)."
+  echo "   inspect it:  tmux attach -t $SESSION   (window 'broker')"
+  echo "   likely causes: port already in use, or uv still fetching deps on a"
+  echo "   slow first run — re-running start.sh usually clears the latter."
+  tmux kill-session -t "$SESSION" 2>/dev/null || true
+  exit 1
+fi
+
 # -- "agents" window: all agents side-by-side as panes -----------------------
 # First agent opens the window, subsequent agents split into it. We capture
 # the pane_id of each one and write the agent_id -> pane_id map to a JSON
