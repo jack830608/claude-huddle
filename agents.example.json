@@ -1,0 +1,4 @@
+{
+  "agent-a": "/absolute/path/to/repo-a",
+  "agent-b": "/absolute/path/to/repo-b"
+}
