@@ -75,8 +75,12 @@ def _log(event: str, **fields) -> None:
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-def _poke(target: str, prompt: str) -> None:
+def _poke(target: str, prompt: str) -> bool:
     """Inject a user prompt into a tmux pane to wake the agent there.
+
+    Returns False if the target pane is gone (tmux send-keys exits non-zero),
+    so the caller can tell the sender the wake didn't land instead of silently
+    reporting success.
 
     Why three calls:
     - `-l` (literal) on the text so content that happens to spell a tmux key
@@ -85,9 +89,12 @@ def _poke(target: str, prompt: str) -> None:
       a bracketed-paste sequence, and Claude's TUI then treats the Enter as
       a newline inside the paste instead of a submit.
     """
-    subprocess.run(["tmux", "send-keys", "-l", "-t", target, prompt], check=False)
+    r = subprocess.run(["tmux", "send-keys", "-l", "-t", target, prompt], check=False)
+    if r.returncode != 0:
+        return False
     time.sleep(0.05)
     subprocess.run(["tmux", "send-keys", "-t", target, "Enter"], check=False)
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -129,7 +136,14 @@ async def send_message(to: str, sender: str, content: str, hops: int = 0) -> str
     inline = content if len(content) <= MAX_INLINE else (
         content[:MAX_INLINE] + "\n…[truncated, call check_inbox for full]"
     )
-    _poke(agents[to], f"📬 from {sender}:\n{inline}")
+    if not _poke(agents[to], f"📬 from {sender}:\n{inline}"):
+        # Pane is gone (agent exited, or targets.json is stale). The message
+        # is still queued, so don't pretend it was delivered live.
+        _log("poke_failed", to=to, sender=sender, target=agents[to])
+        return (
+            f"queued for {to}, but their pane could not be woken (it may have "
+            f"exited). They'll see it only if they call check_inbox or restart."
+        )
 
     return f"delivered to {to}; they will respond in their session."
 

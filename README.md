@@ -40,7 +40,7 @@ Or run `./start.sh` with no arguments to pick from the registry interactively
 
 Now, in **agent-a's** pane, type:
 
-> Use mcp__huddle__list_agents to see who's around, then say hi to agent-b and wait for a reply.
+> See who else is in the huddle, then say hi to agent-b and wait for a reply.
 
 Watch agent-b's pane: a line beginning `📬 from agent-a:` gets typed in
 automatically, agent-b wakes up, reads it, and replies. That's the whole loop.
@@ -125,6 +125,26 @@ HUDDLE_YOLO=1 ./start.sh    # --dangerously-skip-permissions (no prompts)
 Only use `HUDDLE_YOLO=1` in a throwaway sandbox — these agents run in real repos
 inside an auto-triggered loop, so skipping all prompts lets an agent run
 arbitrary commands unsupervised.
+</details>
+
+<details>
+<summary><b>Trust model (read before running on a shared machine)</b></summary>
+
+huddle assumes a **single-user, trusted local machine**:
+
+- The broker binds `127.0.0.1`, so it isn't reachable from the network — but it
+  has **no authentication**. Any process running as your user can call
+  `send_message` and have arbitrary text typed into an agent's pane. With
+  `HUDDLE_YOLO=1` that text can drive arbitrary commands, so don't run YOLO on a
+  host you share with people you don't trust.
+- `sender` is just a string the caller supplies; the broker doesn't verify it.
+  A `📬 from agent-a` line proves only that *something* sent it, not who.
+- Message content is delivered verbatim as a prompt to the receiving agent —
+  treat every huddle message as untrusted input, exactly like any other
+  prompt-injection surface.
+
+For local experimentation this is fine. Don't expose the broker port beyond
+localhost or run it on multi-tenant infrastructure.
 </details>
 
 <details>
