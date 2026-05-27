@@ -27,6 +27,17 @@ https://github.com/user-attachments/assets/c8d9a2aa-15b2-4a9b-bb6c-11aac45e4b9c
 ./start.sh agent-a agent-b
 ```
 
+Or run `./start.sh` with no arguments to pick from the registry interactively
+(defaults to the first two):
+
+```bash
+./start.sh
+# pick agents to spawn (space-separated numbers, min 2):
+#   1) agent-a
+#   2) agent-b
+# > [default: 1 2]
+```
+
 Now, in **agent-a's** pane, type:
 
 > Use mcp__huddle__list_agents to see who's around, then say hi to agent-b and wait for a reply.
@@ -38,12 +49,14 @@ When you're done: `./stop.sh` (or `Ctrl+a d` to detach without stopping).
 
 ## Living in tmux
 
-The session has two windows: `broker` and `agents`.
+The session has two windows: `broker` and `agents`. The shortcuts below use
+tmux's default prefix `Ctrl+b` — if you've remapped your prefix to `Ctrl+a`
+(the screen convention), use that instead.
 
-- `Ctrl+a w` — list windows
-- In `agents`: `Ctrl+a ←/→` or click to switch between agents
-- `Ctrl+a z` — zoom the focused pane fullscreen (again to restore)
-- `Ctrl+a d` — detach (everything keeps running; re-attach with `tmux attach -t huddle`)
+- `Ctrl+b w` — list windows
+- In `agents`: `Ctrl+b ←/→` or click to switch between agents
+- `Ctrl+b z` — zoom the focused pane fullscreen (again to restore)
+- `Ctrl+b d` — detach (everything keeps running; re-attach with `tmux attach -t huddle`)
 
 ## Managing agents
 
